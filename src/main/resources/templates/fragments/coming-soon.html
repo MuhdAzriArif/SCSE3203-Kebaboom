@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en"
+      xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: shell(${pageTitle}, ${activeModule}, ${domainLabel}, ~{::main})}">
+<body>
+  <main>
+    <section class="placeholder-sheet" aria-labelledby="placeholder-title">
+      <span class="status-pill status-muted" th:text="${statusBadge}">Coming Soon</span>
+
+      <h1 id="placeholder-title" th:text="${featureTitle}">Service Coming Soon</h1>
+
+      <p th:text="${featureSummary}">
+        This EtiqaPay+ service is currently being rolled out. Return to your dashboard to manage claims and eMoney payouts.
+      </p>
+
+      <div class="placeholder-actions">
+        <a class="btn btn-primary" th:href="@{/home}">Back to Dashboard</a>
+        <a class="btn btn-outline" th:href="@{/claims/requests}"
+           th:text="${activeRole == 'officer'} ? 'Open Claim Queue' : 'View My Claims'">
+          View My Claims
+        </a>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

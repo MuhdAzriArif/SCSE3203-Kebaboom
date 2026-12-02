@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:fragment="shell(pageTitle, activeModule, domainLabel, content)">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="${pageTitle} + ' — EtiqaPay+'">EtiqaPay+</title>
+  <link rel="stylesheet" th:href="@{/css/etiqa-theme.css}">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Left Navigation Rail -->
+    <aside class="nav-rail" aria-label="Primary navigation">
+      <a class="brand-lockup" th:href="@{/home}">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 7h11a4 4 0 0 1 0 8H4z"/>
+            <path d="M4 15h8"/>
+            <path d="M19 6v6"/>
+            <path d="M16 9h6"/>
+          </svg>
+        </span>
+        <span>
+          <span class="brand-name">EtiqaPay<span class="plus">+</span></span>
+          <span class="brand-sub">Etiqa Malaysia</span>
+        </span>
+      </a>
+
+      <nav class="rail-nav">
+        <div class="rail-group">
+          <div class="rail-group-title">
+            <span>Workspace</span>
+          </div>
+          <a class="rail-link"
+             th:href="@{/home}"
+             th:classappend="${activeModule == 'home'} ? ' is-active' : ''">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="7" height="9" rx="1"/>
+              <rect x="14" y="3" width="7" height="5" rx="1"/>
+              <rect x="14" y="12" width="7" height="9" rx="1"/>
+              <rect x="3" y="16" width="7" height="5" rx="1"/>
+            </svg>
+            <span>Dashboard</span>
+          </a>
+        </div>
+
+        <div class="rail-group">
+          <div class="rail-group-title is-active-domain">
+            <span>Claims &amp; Payouts</span>
+          </div>
+          <a class="rail-link"
+             th:href="@{/claims/requests}"
+             th:classappend="${activeModule == 'claims-requests'} ? ' is-active' : ''">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+              <polyline points="14 2 14 8 20 8"/>
+              <line x1="9" y1="13" x2="15" y2="13"/>
+              <line x1="9" y1="17" x2="13" y2="17"/>
+            </svg>
+            <span th:text="${activeRole == 'officer'} ? 'Claim Queue' : 'My Claims'">My Claims</span>
+          </a>
+          <a class="rail-link"
+             th:href="@{/claims/disbursements}"
+             th:classappend="${activeModule == 'claims-disbursements'} ? ' is-active' : ''">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="2" y="5" width="20" height="14" rx="2"/>
+              <line x1="2" y1="10" x2="22" y2="10"/>
+              <line x1="6" y1="15" x2="10" y2="15"/>
+            </svg>
+            <span th:text="${activeRole == 'officer'} ? 'Disbursements' : 'Payout History'">Payout History</span>
+          </a>
+        </div>
+
+        <!-- Role-Appropriate Additional Services -->
+        <div class="rail-group" th:if="${activeRole != 'officer'}">
+          <div class="rail-group-title">
+            <span>eMoney Services</span>
+          </div>
+          <a class="rail-link is-muted"
+             th:href="@{/coming-soon(module='ewallet-cashout')}"
+             th:classappend="${activeModule == 'ewallet-cashout'} ? ' is-active' : ''">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/>
+              <path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/>
+              <path d="M18 12a2 2 0 0 0 0 4h4v-4z"/>
+            </svg>
+            <span>eWallet &amp; Cashout</span>
+          </a>
+          <a class="rail-link is-muted"
+             th:href="@{/coming-soon(module='reinvest-reports')}"
+             th:classappend="${activeModule == 'reinvest-reports'} ? ' is-active' : ''">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="18" y1="20" x2="18" y2="10"/>
+              <line x1="12" y1="20" x2="12" y2="4"/>
+              <line x1="6" y1="20" x2="6" y2="14"/>
+            </svg>
+            <span>Policy Reinvestment</span>
+          </a>
+        </div>
+
+        <div class="rail-group" th:if="${activeRole == 'officer'}">
+          <div class="rail-group-title">
+            <span>Governance</span>
+          </div>
+          <a class="rail-link is-muted"
+             th:href="@{/coming-soon(module='admin-audit')}"
+             th:classappend="${activeModule == 'admin-audit'} ? ' is-active' : ''">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            </svg>
+            <span>Admin &amp; Audit</span>
+          </a>
+          <a class="rail-link is-muted"
+             th:href="@{/coming-soon(module='reinvest-reports')}"
+             th:classappend="${activeModule == 'reinvest-reports'} ? ' is-active' : ''">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="18" y1="20" x2="18" y2="10"/>
+              <line x1="12" y1="20" x2="12" y2="4"/>
+              <line x1="6" y1="20" x2="6" y2="14"/>
+            </svg>
+            <span>Payout Reports</span>
+          </a>
+        </div>
+      </nav>
+
+      <div class="rail-footer">
+        <div class="rail-clearing-note">
+          <span th:text="${activeRole == 'officer'} ? 'Settlement Currency' : 'Payout Currency'">Payout Currency</span>
+          <span class="code-id" th:text="${activeRole == 'officer'} ? 'MYR • T+0' : 'MYR (RM)'">MYR (RM)</span>
+        </div>
+        <a class="rail-signout" th:href="@{/logout}">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+            <polyline points="16 17 21 12 16 7"/>
+            <line x1="21" y1="12" x2="9" y2="12"/>
+          </svg>
+          <span>Sign Out</span>
+        </a>
+      </div>
+    </aside>
+
+    <!-- Main Workspace Column -->
+    <div class="workspace-column">
+      <header class="topbar">
+        <div class="breadcrumb" aria-label="Breadcrumb">
+          <span class="breadcrumb-domain" th:text="${domainLabel}">EtiqaPay+</span>
+          <span class="breadcrumb-sep" aria-hidden="true">/</span>
+          <span class="breadcrumb-current" th:text="${pageTitle}">Dashboard</span>
+        </div>
+
+        <div class="topbar-controls">
+          <div class="persona-stamp">
+            <span class="persona-avatar"
+                  th:classappend="${activeRole == 'officer'} ? ' is-officer' : ''"
+                  th:text="${personaInitials}">AZ</span>
+            <div class="persona-meta">
+              <span class="persona-name" th:text="${personaName}">Ahmad Zulkifli</span>
+              <span class="persona-id" th:text="${personaId} + ' • ' + ${personaRoleLabel}">ETQ-88412 • Policyholder</span>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <div class="flash-bar" th:if="${flashNotice != null}" role="status">
+        <div class="flash-bar-inner">
+          <span class="flash-dot" aria-hidden="true"></span>
+          <span th:text="${flashNotice}">Signed in.</span>
+        </div>
+        <span class="code-id" th:text="${personaId}">ETQ-88412</span>
+      </div>
+
+      <div class="workspace-main">
+        <th:block th:replace="${content}" />
+      </div>
+    </div>
+  </div>
+</body>
+</html>
