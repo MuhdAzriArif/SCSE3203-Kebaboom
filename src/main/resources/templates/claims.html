@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Claim Management')}"></head>
+<body class="app-shell">
+
+<div th:replace="~{fragments/layout :: navbar('claims', ${role})}"></div>
+
+<main id="main-content" class="container">
+    <div class="page-header">
+        <div>
+            <h1 th:text="${role == 'CUSTOMER'} ? 'My Payout & Claim Requests' : 'Incoming Claim Review Queue'">Claims</h1>
+            <p class="page-subtitle"
+               th:text="${role == 'CUSTOMER'} ? 'Save a draft, submit a payout request, or track your claim status.' : 'Review submitted claims, request changes, or approve payouts to eWallet.'">
+                Save a draft, submit a payout request, or track your claim status.
+            </p>
+        </div>
+
+        <button th:if="${role == 'CUSTOMER'}" class="btn btn-primary" onclick="openClaimModal()">
+            + New Claim Request
+        </button>
+    </div>
+
+    <div th:if="${flashMessage}" class="flash-banner" th:classappend="${flashType == 'error'} ? 'flash-error'" role="status">
+        <div>
+            <span th:text="${flashMessage}">Action completed.</span>
+            <a th:if="${flashLink}" th:href="@{${flashLink}}" class="table-link" style="margin-left: 0.6rem;" th:text="${flashLinkLabel} + ' →'">View →</a>
+        </div>
+        <button type="button" class="flash-close" onclick="this.parentElement.remove()" aria-label="Dismiss notification">&times;</button>
+    </div>
+
+    <div class="card">
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th scope="col">Claim ID</th>
+                        <th scope="col">Policy No.</th>
+                        <th scope="col">Payout Type</th>
+                        <th scope="col" class="col-amount">Amount (RM)</th>
+                        <th scope="col">Submitted Date</th>
+                        <th scope="col">Status</th>
+                        <th scope="col">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:if="${#lists.isEmpty(claims)}">
+                        <td colspan="7" class="empty-cell">No claim requests yet.</td>
+                    </tr>
+                    <tr th:each="claim : ${claims}">
+                        <td class="cell-strong" th:text="${claim.claimId}">CLM-1001</td>
+                        <td th:text="${claim.policyNumber != null && !claim.policyNumber.isEmpty() ? claim.policyNumber : '-'}">ETQ-LIFE-8821</td>
+                        <td>
+                            <div th:text="${claim.payoutType}">Policy Claim</div>
+                            <div th:if="${!#lists.isEmpty(claim.attachments)}" class="cell-muted"
+                                 th:text="${#lists.size(claim.attachments)} + (${#lists.size(claim.attachments) == 1} ? ' attachment' : ' attachments')">
+                                1 attachment
+                            </div>
+                        </td>
+                        <td class="col-amount" th:text="'RM ' + ${#numbers.formatDecimal(claim.amount, 1, 'COMMA', 2, 'POINT')}">RM 450.00</td>
+                        <td class="cell-muted" th:text="${claim.submittedDate != null ? claim.submittedDate : '-'}">2026-12-01</td>
+                        <td>
+                            <span class="badge" th:classappend="'badge-' + ${claim.status}"
+                                  th:text="${claim.status == 'DRAFT' ? 'Draft' :
+                                           (claim.status == 'SUBMITTED' ? 'Submitted' :
+                                           (claim.status == 'UNDER_REVIEW' ? 'Under Review' :
+                                           (claim.status == 'CHANGES_REQUESTED' ? 'Changes Requested' :
+                                           (claim.status == 'APPROVED' ? 'Approved' : 'Rejected'))))}">
+                                Submitted
+                            </span>
+                        </td>
+                        <td>
+                            <div th:if="${role == 'CUSTOMER'}">
+                                <button th:if="${claim.status == 'DRAFT' || claim.status == 'CHANGES_REQUESTED'}"
+                                        th:class="${claim.status == 'CHANGES_REQUESTED'} ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm'"
+                                        th:data-id="${claim.claimId}"
+                                        th:data-policy="${claim.policyNumber}"
+                                        th:data-type="${claim.payoutType}"
+                                        th:data-amount="${claim.amount}"
+                                        th:data-description="${claim.description}"
+                                        th:data-attachments="${#strings.listJoin(claim.attachments, '|')}"
+                                        th:data-status="${claim.status}"
+                                        onclick="openEditModal(this)">
+                                    Edit
+                                </button>
+                                <span th:if="${claim.status == 'SUBMITTED' || claim.status == 'UNDER_REVIEW'}" class="cell-muted">Locked</span>
+                                <a th:if="${claim.status == 'APPROVED'}"
+                                   th:href="@{/disbursements(role='CUSTOMER')}"
+                                   class="table-link">
+                                    Track Payout &rarr;
+                                </a>
+                                <span th:if="${claim.status == 'REJECTED'}" class="cell-muted">Closed</span>
+                            </div>
+                            <div th:if="${role == 'OFFICER'}">
+                                <button th:if="${claim.status == 'SUBMITTED' || claim.status == 'UNDER_REVIEW'}"
+                                        class="btn btn-primary btn-sm"
+                                        th:data-id="${claim.claimId}"
+                                        th:data-policy="${claim.policyNumber}"
+                                        th:data-type="${claim.payoutType}"
+                                        th:data-amount="${#numbers.formatDecimal(claim.amount, 1, 'COMMA', 2, 'POINT')}"
+                                        th:data-description="${claim.description}"
+                                        th:data-attachments="${#strings.listJoin(claim.attachments, '|')}"
+                                        th:data-status="${claim.status}"
+                                        onclick="openReviewModal(this)">
+                                    Review
+                                </button>
+                                <span th:if="${claim.status == 'CHANGES_REQUESTED'}" class="cell-muted">Awaiting Customer</span>
+                                <span th:if="${claim.status == 'APPROVED' || claim.status == 'REJECTED'}" class="cell-muted">Reviewed</span>
+                            </div>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+
+<dialog id="claimModal" aria-labelledby="claimModalTitle">
+    <h2 id="claimModalTitle">New Claim Request</h2>
+    <form th:action="@{/claims/save}" method="post" enctype="multipart/form-data">
+        <input type="hidden" id="formClaimId" name="claimId">
+        <div class="form-group">
+            <label for="formPolicy">Policy Number</label>
+            <input type="text" id="formPolicy" name="policyNumber" placeholder="e.g., ETQ-MOTOR-4410" required>
+        </div>
+        <div class="form-group">
+            <label for="formType">Payout Type</label>
+            <select id="formType" name="payoutType">
+                <option value="Policy Claim">Policy Claim</option>
+                <option value="Driving Less Cashback">Driving Less Cashback</option>
+                <option value="Surplus Sharing">Surplus Sharing</option>
+                <option value="Policy Surrender">Policy Surrender</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label for="formAmount">Claim Amount (RM)</label>
+            <input type="number" step="0.01" min="0.01" id="formAmount" name="amount" placeholder="0.00" required>
+        </div>
+        <div class="form-group">
+            <label for="formDescription">Description</label>
+            <textarea id="formDescription" name="description" rows="3" placeholder="Briefly describe your claim or payout request..." required></textarea>
+        </div>
+        <div class="form-group">
+            <label for="formAttachments">Supporting Attachments</label>
+            <input type="file" id="formAttachments" name="attachments" multiple accept=".pdf,.jpg,.jpeg,.png">
+            <span class="form-hint">PDF, JPG, or PNG (up to 5MB each). Optional for drafts.</span>
+            <div id="existingAttachments" class="file-list"></div>
+        </div>
+        <div class="modal-actions">
+            <button type="button" class="btn btn-secondary" onclick="document.getElementById('claimModal').close()">Cancel</button>
+            <button type="submit" name="action" value="DRAFT" formnovalidate class="btn btn-secondary">Save as Draft</button>
+            <button type="submit" id="claimSubmitBtn" name="action" value="SUBMIT" class="btn btn-primary">Submit Claim</button>
+        </div>
+    </form>
+</dialog>
+
+<dialog id="reviewModal" aria-labelledby="reviewModalTitle">
+    <h2 id="reviewModalTitle">Review Claim Request</h2>
+    <p class="page-subtitle" style="margin-bottom: 1rem;">
+        Move to Under Review to lock edits, request changes from the customer, or approve to queue payout.
+    </p>
+    <div class="review-summary">
+        <p><strong>Claim ID:</strong> <span id="revId"></span></p>
+        <p><strong>Policy:</strong> <span id="revPolicy"></span></p>
+        <p><strong>Type:</strong> <span id="revType"></span></p>
+        <p><strong>Amount:</strong> RM <span id="revAmount"></span></p>
+        <p><strong>Description:</strong> <span id="revDescription"></span></p>
+        <div>
+            <strong>Attachments:</strong>
+            <div id="revAttachments" class="file-list"></div>
+        </div>
+    </div>
+    <form th:action="@{/claims/review}" method="post" class="modal-actions">
+        <input type="hidden" id="revInputId" name="claimId">
+        <button type="button" class="btn btn-secondary" onclick="document.getElementById('reviewModal').close()">Close</button>
+        <button type="submit" id="startReviewBtn" name="decision" value="UNDER_REVIEW" class="btn btn-secondary">Start Review</button>
+        <button type="submit" name="decision" value="CHANGES_REQUESTED" class="btn btn-secondary">Request Changes</button>
+        <button type="submit" name="decision" value="REJECTED" class="btn btn-reject">Reject</button>
+        <button type="submit" name="decision" value="APPROVED" class="btn btn-approve">Approve &amp; Queue Payout</button>
+    </form>
+</dialog>
+
+<script>
+  function renderFileChips(containerId, rawList, emptyText) {
+    var box = document.getElementById(containerId);
+    box.innerHTML = '';
+    var files = rawList ? rawList.split('|').filter(Boolean) : [];
+    if (!files.length) {
+      if (emptyText) {
+        var span = document.createElement('span');
+        span.className = 'cell-muted';
+        span.textContent = emptyText;
+        box.appendChild(span);
+      }
+      return;
+    }
+    files.forEach(function (name) {
+      var chip = document.createElement('span');
+      chip.className = 'file-chip';
+      chip.textContent = name;
+      box.appendChild(chip);
+    });
+  }
+
+  function openClaimModal() {
+    document.getElementById('claimModalTitle').innerText = 'New Claim Request';
+    document.getElementById('claimSubmitBtn').innerText = 'Submit Claim';
+    document.getElementById('formClaimId').value = '';
+    document.getElementById('formPolicy').value = '';
+    document.getElementById('formType').selectedIndex = 0;
+    document.getElementById('formAmount').value = '';
+    document.getElementById('formDescription').value = '';
+    document.getElementById('formAttachments').value = '';
+    renderFileChips('existingAttachments', '', '');
+    document.getElementById('claimModal').showModal();
+  }
+
+  function openEditModal(btn) {
+    var isDraft = btn.dataset.status === 'DRAFT';
+    document.getElementById('claimModalTitle').innerText = (isDraft ? 'Edit Draft (' : 'Update Claim (') + btn.dataset.id + ')';
+    document.getElementById('claimSubmitBtn').innerText = isDraft ? 'Submit Claim' : 'Resubmit Claim';
+    document.getElementById('formClaimId').value = btn.dataset.id;
+    document.getElementById('formPolicy').value = btn.dataset.policy || '';
+    document.getElementById('formType').value = btn.dataset.type || 'Policy Claim';
+    document.getElementById('formAmount').value = parseFloat(btn.dataset.amount) > 0 ? btn.dataset.amount : '';
+    document.getElementById('formDescription').value = btn.dataset.description || '';
+    document.getElementById('formAttachments').value = '';
+    renderFileChips('existingAttachments', btn.dataset.attachments, '');
+    document.getElementById('claimModal').showModal();
+  }
+
+  function openReviewModal(btn) {
+    document.getElementById('revId').innerText = btn.dataset.id;
+    document.getElementById('revInputId').value = btn.dataset.id;
+    document.getElementById('revPolicy').innerText = btn.dataset.policy;
+    document.getElementById('revType').innerText = btn.dataset.type;
+    document.getElementById('revAmount').innerText = btn.dataset.amount;
+    document.getElementById('revDescription').innerText = btn.dataset.description || '-';
+    renderFileChips('revAttachments', btn.dataset.attachments, 'None');
+    document.getElementById('startReviewBtn').style.display = btn.dataset.status === 'UNDER_REVIEW' ? 'none' : '';
+    document.getElementById('reviewModal').showModal();
+  }
+
+  document.querySelectorAll('dialog').forEach(function (dlg) {
+    dlg.addEventListener('click', function (e) {
+      if (e.target === dlg) dlg.close();
+    });
+  });
+</script>
+
+</body>
+</html>

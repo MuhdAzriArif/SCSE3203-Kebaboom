@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Welcome')}"></head>
+<body class="split-auth">
+
+<section class="auth-hero">
+    <a th:href="@{/}" class="brand-lockup auth-brand" aria-label="EtiqaPay+ Home">
+        <span class="brand-mark" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M19 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
+                <path d="M21 12H15a2 2 0 0 0 0 4h6v-4z"/>
+            </svg>
+        </span>
+        <span>
+            <span class="brand-name">EtiqaPay<span class="text-accent">+</span></span>
+            <span class="brand-sub">ETIQA MALAYSIA &middot; DIGITAL PAYOUT</span>
+        </span>
+    </a>
+
+    <div class="auth-hero-copy">
+        <h1>Approved insurance claims, settled into <span class="text-accent">instant eMoney</span>.</h1>
+        <p>Receive approved claim settlements directly in your Etiqa eMoney balance</p>
+    </div>
+
+    <dl class="hero-specs">
+        <div>
+            <dt>Payout Settlement</dt>
+            <dd class="text-accent">Instant eMoney</dd>
+        </div>
+        <div>
+            <dt>Bank Cashout</dt>
+            <dd>DuitNow 24/7</dd>
+        </div>
+        <div>
+            <dt>Currency</dt>
+            <dd>MYR (RM)</dd>
+        </div>
+    </dl>
+</section>
+
+<main class="auth-pane">
+    <div class="auth-box">
+        <h2>Sign in to EtiqaPay+</h2>
+        <p class="auth-sub">Use your Etiqa Policyholder ID or Staff ID to access claims and eMoney payouts.</p>
+
+        <form th:action="@{/login}" method="post" class="auth-form">
+            <div class="form-group">
+                <label for="loginId">Policyholder or Staff ID</label>
+                <input type="text" id="loginId" name="identifier" placeholder="ETQ-88412 or STF-104" autocomplete="username" required>
+            </div>
+
+            <div class="form-group">
+                <label for="loginPasscode">Passcode</label>
+                <input type="password" id="loginPasscode" name="password" placeholder="Enter passcode" autocomplete="current-password" required>
+            </div>
+
+            <button type="submit" class="btn btn-dark btn-full">Sign In</button>
+        </form>
+
+        <div class="auth-divider"><span>quick access</span></div>
+
+        <div class="quick-list">
+            <a th:href="@{/claims(role='CUSTOMER')}" class="quick-card">
+                <span>
+                    <strong>Enter as Policyholder</strong>
+                    <small>Ahmad Zulkifli &middot; ETQ-88412</small>
+                </span>
+                <span class="quick-enter">Enter &rarr;</span>
+            </a>
+
+            <a th:href="@{/claims(role='OFFICER')}" class="quick-card quick-card-dark">
+                <span>
+                    <strong>Enter as Claims &amp; Finance Officer</strong>
+                    <small>Nurul Aina &middot; STF-104</small>
+                </span>
+                <span class="quick-enter">Enter &rarr;</span>
+            </a>
+        </div>
+    </div>
+</main>
+
+</body>
+</html>

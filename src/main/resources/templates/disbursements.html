@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+
+<head th:replace="~{fragments/layout :: head('Direct Disbursement')}"></head>
+
+<body class="app-shell">
+
+    <div th:replace="~{fragments/layout :: navbar('disbursements', ${role})}"></div>
+
+    <main id="main-content" class="container">
+        <div class="page-header">
+            <div>
+                <h1 th:text="${role == 'CUSTOMER'} ? 'eMoney Payout Tracker' : 'Direct Disbursement Queue'">
+                    Disbursements</h1>
+                <p style="color: var(--text-muted); font-size: 0.9rem;">eMoney Wallet Crediting & Payout Tracking</p>
+
+            </div>
+        </div>
+
+        <div class="card">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Disbursement ID</th>
+                        <th>Claim Ref</th>
+                        <th>Customer ID</th>
+                        <th>Payout Type</th>
+                        <th>Amount (RM)</th>
+                        <th>Payout Status</th>
+                        <th>Credited At</th>
+                        <th th:if="${role == 'OFFICER'}">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="disbursement : ${disbursements}">
+                        <td th:text="${disbursement.disbursementId}">DSB-5001</td>
+                        <td th:text="${disbursement.claimId}">CLM-1002</td>
+                        <td th:text="${disbursement.userId}">USR-012</td>
+                        <td th:text="${disbursement.payoutType}">Driving Less Cashback</td>
+                        <td th:text="${#numbers.formatDecimal(disbursement.amount, 1, 2)}">120.00</td>
+                        <td>
+                            <span class="badge" th:classappend="'badge-' + ${disbursement.payoutStatus}"
+                                th:text="${disbursement.payoutStatus}">READY</span>
+                        </td>
+                        <td th:text="${disbursement.processedAt != null ? disbursement.processedAt : '-'}">-</td>
+                        <td th:if="${role == 'OFFICER'}">
+                            <form th:if="${disbursement.payoutStatus == 'READY'}" th:action="@{/disbursements/trigger}"
+                                method="post">
+                                <input type="hidden" name="disbursementId" value=""
+                                    th:value="${disbursement.disbursementId}">
+                                <button type="submit" class="btn btn-approve btn-sm">Trigger eMoney Payout</button>
+                            </form>
+                            <span th:if="${disbursement.payoutStatus == 'CREDITED'}"
+                                style="color: var(--text-muted); font-size: 0.85rem;">
+                                Sent to eWallet 
+                            </span>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </main>
+</body>
