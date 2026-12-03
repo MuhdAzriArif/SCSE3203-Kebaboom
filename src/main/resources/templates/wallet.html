@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+
+<head th:replace="~{fragments/layout :: head('eWallet & Ledger')}"></head>
+
+<body class="app-shell">
+
+<div th:replace="~{fragments/layout :: navbar('wallet', ${role})}"></div>
+
+<main id="main-content" class="container">
+    <div class="page-header">
+        <div>
+            <h1 th:text="${role == 'CUSTOMER'} ? 'My eWallet & Central Ledger' : 'Platform eWallet Ledger Monitor'">
+                My eWallet & Central Ledger
+            </h1>
+            <p style="color: var(--text-muted); font-size: 0.9rem;">
+                Module 5 — Real-Time Balance, Payout Entitlements, Daily Limits & Linked Banks
+            </p>
+        </div>
+        <div th:if="${role == 'CUSTOMER'}">
+            <a th:href="@{/cashout(role='CUSTOMER')}" class="btn btn-approve">Withdraw to Bank &rarr;</a>
+        </div>
+    </div>
+
+    <div th:if="${flashMessage}" class="card"
+         th:style="${flashType == 'error'} ? 'border-left: 4px solid #dc2626; margin-bottom: 1rem;' : 'border-left: 4px solid #16a34a; margin-bottom: 1rem;'">
+        <p th:text="${flashMessage}" style="margin: 0; font-weight: 500;"></p>
+    </div>
+
+    <!-- CUSTOMER VIEW -->
+    <th:block th:if="${role == 'CUSTOMER'}">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; margin-bottom: 1.5rem;">
+            <!-- Balance Card -->
+            <div class="card">
+                <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 0.25rem;">Available eWallet Balance (<span th:text="${wallet.walletId}">WLT-101</span>)</p>
+                <h2 style="font-size: 1.8rem; margin: 0.25rem 0;">RM <span th:text="${#numbers.formatDecimal(wallet.balance, 1, 2)}">850.00</span></h2>
+                <p style="color: var(--text-muted); font-size: 0.8rem; margin-top: 0.5rem;">Account Holder: <strong th:text="${currentUserId}">USR-012</strong></p>
+            </div>
+
+            <!-- Daily Transaction Limit Card -->
+            <div class="card">
+                <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 0.25rem;">Daily Cashout Limit</p>
+                <h2 style="font-size: 1.4rem; margin: 0.25rem 0;">RM <span th:text="${#numbers.formatDecimal(wallet.dailyLimit, 1, 2)}">3000.00</span></h2>
+                <p style="color: var(--text-muted); font-size: 0.8rem; margin-bottom: 0.75rem;">
+                    Used today: RM <span th:text="${#numbers.formatDecimal(todayCashoutUsed, 1, 2)}">0.00</span>
+                </p>
+                <form th:action="@{/wallet/limit}" method="post" style="display: flex; gap: 0.5rem;">
+                    <input type="number" name="dailyLimit" step="50" min="100" max="50000"
+                           th:value="${wallet.dailyLimit}" required style="flex: 1; padding: 0.4rem;">
+                    <button type="submit" class="btn btn-secondary btn-sm">Update Limit</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Linked Bank Accounts Section -->
+        <div class="card" style="margin-bottom: 1.5rem;">
+            <h3 style="margin-top: 0;">Linked Personal Bank Accounts</h3>
+            <form th:action="@{/wallet/banks/add}" method="post"
+                  style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0.75rem; margin-bottom: 1rem;">
+                <select name="bankName" required style="padding: 0.5rem;">
+                    <option value="">Select Bank...</option>
+                    <option value="Maybank">Maybank</option>
+                    <option value="CIMB Bank">CIMB Bank</option>
+                    <option value="Public Bank">Public Bank</option>
+                    <option value="RHB Bank">RHB Bank</option>
+                    <option value="Bank Islam">Bank Islam</option>
+                </select>
+                <input type="text" name="accountNumber" placeholder="Account Number (8-16 digits)" required style="padding: 0.5rem;">
+                <input type="text" name="holderName" placeholder="Account Holder Full Name" required style="padding: 0.5rem;">
+                <button type="submit" class="btn btn-approve btn-sm">+ Link Bank Account</button>
+            </form>
+
+            <table>
+                <thead>
+                <tr>
+                    <th>Bank ID</th>
+                    <th>Bank Name</th>
+                    <th>Account Number</th>
+                    <th>Account Holder</th>
+                    <th>Status</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="bank : ${linkedBanks}">
+                    <td th:text="${bank.bankId}">BNK-301</td>
+                    <td th:text="${bank.bankName}">Maybank</td>
+                    <td th:text="${bank.accountNumber}">114029384821</td>
+                    <td th:text="${bank.holderName}">AININ SOFIYA</td>
+                    <td><span class="badge badge-CREDITED" th:text="${bank.status}">VERIFIED</span></td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(linkedBanks)}">
+                    <td colspan="5" style="text-align: center; color: var(--text-muted);">No bank accounts linked yet.</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </th:block>
+
+    <!-- OFFICER WALLET OVERVIEW -->
+    <th:block th:if="${role == 'OFFICER'}">
+        <div class="card" style="margin-bottom: 1.5rem;">
+            <h3 style="margin-top: 0;">Customer eWallet Accounts</h3>
+            <table>
+                <thead>
+                <tr>
+                    <th>Wallet ID</th>
+                    <th>Customer ID</th>
+                    <th>Current Balance (RM)</th>
+                    <th>Daily Limit (RM)</th>
+                    <th>Last Updated</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="w : ${allWallets}">
+                    <td th:text="${w.walletId}">WLT-101</td>
+                    <td th:text="${w.userId}">USR-012</td>
+                    <td th:text="${#numbers.formatDecimal(w.balance, 1, 2)}">850.00</td>
+                    <td th:text="${#numbers.formatDecimal(w.dailyLimit, 1, 2)}">3000.00</td>
+                    <td th:text="${w.updatedAt}">2026-12-03</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </th:block>
+
+    <!-- CENTRAL LEDGER TABLE (SHARED) -->
+    <div class="card">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1rem;">
+            <h3 style="margin: 0;">Central Ledger & Payout Entitlements</h3>
+            <form th:action="@{/wallet}" method="get" style="display: flex; gap: 0.5rem; align-items: center;">
+                <input type="hidden" name="role" th:value="${role}">
+                <label for="categoryFilter" style="font-size: 0.85rem; color: var(--text-muted);">Filter:</label>
+                <select id="categoryFilter" name="category" onchange="this.form.submit()" style="padding: 0.35rem 0.6rem;">
+                    <option value="ALL" th:selected="${selectedCategory == 'ALL'}">All Transactions</option>
+                    <option value="CLAIM" th:selected="${selectedCategory == 'CLAIM'}">Policy Claims</option>
+                    <option value="SURPLUS" th:selected="${selectedCategory == 'SURPLUS'}">Surplus Distributions</option>
+                    <option value="CASHBACK" th:selected="${selectedCategory == 'CASHBACK'}">Cashback Rewards</option>
+                    <option value="REFUND" th:selected="${selectedCategory == 'REFUND'}">Refunds</option>
+                    <option value="CASHOUT" th:selected="${selectedCategory == 'CASHOUT'}">Bank Cashouts</option>
+                </select>
+            </form>
+        </div>
+
+        <table>
+            <thead>
+            <tr>
+                <th>Ledger ID</th>
+                <th th:if="${role == 'OFFICER'}">User ID</th>
+                <th>Category</th>
+                <th>Description</th>
+                <th>Reference</th>
+                <th>Amount (RM)</th>
+                <th>Balance After (RM)</th>
+                <th>Timestamp</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="tx : ${ledgerEntries}">
+                <td th:text="${tx.txId}">TXN-7003</td>
+                <td th:if="${role == 'OFFICER'}" th:text="${tx.userId}">USR-012</td>
+                <td><span class="badge" th:classappend="${tx.type == 'CREDIT'} ? 'badge-CREDITED' : 'badge-READY'" th:text="${tx.category}">CLAIM</span></td>
+                <td th:text="${tx.description}">Medical Policy Claim Payout</td>
+                <td th:text="${tx.referenceId}">DSB-4990</td>
+                <td th:style="${tx.type == 'CREDIT'} ? 'color: #16a34a; font-weight: 600;' : 'color: #dc2626; font-weight: 600;'"
+                    th:text="(${tx.type == 'CREDIT'} ? '+ ' : '- ') + ${#numbers.formatDecimal(tx.amount, 1, 2)}">+ 600.00</td>
+                <td th:text="${#numbers.formatDecimal(tx.balanceAfter, 1, 2)}">850.00</td>
+                <td th:text="${tx.timestamp}">2026-12-03 09:30:00</td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(ledgerEntries)}">
+                <td colspan="8" style="text-align: center; color: var(--text-muted);">No ledger transactions found for this filter.</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+</body>
+</html>
