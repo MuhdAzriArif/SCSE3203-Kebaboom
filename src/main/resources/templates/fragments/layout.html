@@ -45,7 +45,7 @@
         <nav aria-label="Primary navigation">
             <ul class="nav-links">
                 <li>
-                    <a href="#" th:classappend="${activePage == 'users'} ? 'active'" th:attr="aria-current=${activePage == 'users' ? 'page' : null}">
+                    <a th:href="@{/users(role=${role})}" th:classappend="${activePage == 'users'} ? 'active'" th:attr="aria-current=${activePage == 'users' ? 'page' : null}">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
                         </svg>
@@ -90,6 +90,14 @@
                             <polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
                         </svg>
                         <span>Reinvest</span>
+                    </a>
+                </li>
+                <li>
+                    <a th:href="@{/audit(role=${role})}" th:classappend="${activePage == 'audit'} ? 'active'" th:attr="aria-current=${activePage == 'audit' ? 'page' : null}">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                        </svg>
+                        <span>Audit Logs</span>
                     </a>
                 </li>
             </ul>
