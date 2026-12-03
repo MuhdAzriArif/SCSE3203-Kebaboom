@@ -19,7 +19,7 @@
 * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
 ::selection { background: #fde68a; color: var(--brand-dark); }
 body { background: var(--bg-page); color: var(--text-main); line-height: 1.5; }
-a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible {
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
   outline: 2px solid var(--brand-primary);
   outline-offset: 2px;
 }
@@ -168,6 +168,55 @@ dialog::backdrop { background: rgba(15, 23, 42, 0.55); }
 
 .badge-READY { background: #e0f2fe; color: #0369a1; }
 .badge-CREDITED { background: #dcfce7; color: #166534; }
+.badge-NEW { background: #f1f5f9; color: #475569; }
+
+/* Reviewer Queue Toolbar, Notes & Audit Log */
+.queue-toolbar {
+  display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 1rem;
+  padding: 0.9rem 1rem; background: #faf8f4; border-bottom: 1px solid var(--border-color);
+}
+.toolbar-filters { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 0.75rem; }
+.toolbar-field { display: flex; flex-direction: column; gap: 0.25rem; }
+.toolbar-field label { font-size: 0.75rem; font-weight: 600; color: var(--text-muted); }
+.toolbar-field select, .toolbar-field input[type="date"] {
+  min-height: 36px; padding: 0.35rem 0.65rem; border: 1px solid var(--border-color);
+  border-radius: 7px; background: var(--bg-surface); color: var(--text-main); font-size: 0.86rem;
+}
+.toolbar-reset { min-height: 36px; display: inline-flex; align-items: center; }
+.toolbar-meta {
+  display: flex; align-items: center; gap: 0.45rem; font-size: 0.82rem; color: var(--text-muted);
+  padding-bottom: 0.35rem;
+}
+.meta-dot { color: #b8b0a0; }
+.tabular-nums { font-variant-numeric: tabular-nums; }
+.cell-nowrap { white-space: nowrap; }
+
+.note-preview {
+  margin-top: 0.35rem; font-size: 0.78rem; color: var(--text-muted); max-width: 28ch;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.note-prefix { font-weight: 600; color: var(--text-main); }
+
+.reviewer-feedback-box {
+  background: #fff7ed; border: 1px solid #fed7aa; color: #9a3412;
+  border-radius: 8px; padding: 0.75rem 0.9rem; margin-bottom: 1rem; font-size: 0.86rem;
+}
+.reviewer-feedback-box strong { display: block; margin-bottom: 0.2rem; font-size: 0.82rem; }
+
+.dialog-wide { width: min(540px, calc(100% - 2rem)); }
+.input-error { border-color: #dc2626 !important; background: #fef2f2; }
+.field-error { display: block; font-size: 0.8rem; font-weight: 600; color: #b91c1c; margin-top: 0.3rem; }
+
+.audit-section { margin-top: 2.25rem; }
+.section-header { margin-bottom: 0.85rem; }
+.section-header h2 { font-size: 1.2rem; letter-spacing: -0.015em; color: var(--brand-dark); }
+.transition-arrow { margin: 0 0.35rem; color: var(--text-muted); font-size: 0.85rem; }
+.user-id-chip {
+  display: inline-block; padding: 0.15rem 0.5rem; border-radius: 6px;
+  background: #f3efe6; border: 1px solid var(--border-color); color: var(--brand-dark);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.78rem; font-weight: 600;
+}
+.audit-note-cell { color: var(--text-muted); font-size: 0.86rem; max-width: 42ch; }
 
 /* Brand Lockup (shared by Sidebar & Landing) */
 .brand-lockup { display: inline-flex; align-items: center; gap: 0.65rem; text-decoration: none; color: var(--brand-dark); }

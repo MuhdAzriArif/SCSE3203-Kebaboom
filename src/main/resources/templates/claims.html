@@ -29,6 +29,40 @@
     </div>
 
     <div class="card">
+        <form th:if="${role == 'OFFICER'}" th:action="@{/claims}" method="get" class="queue-toolbar" aria-label="Filter claim review queue">
+            <input type="hidden" name="role" value="OFFICER">
+            <div class="toolbar-filters">
+                <div class="toolbar-field">
+                    <label for="filterStatus">Status</label>
+                    <select id="filterStatus" name="status" onchange="this.form.submit()">
+                        <option value="PENDING" th:selected="${selectedStatus == 'PENDING'}"
+                                th:text="'Pending Queue (' + ${pendingCount} + ')'">Pending Queue</option>
+                        <option value="ALL" th:selected="${selectedStatus == 'ALL'}"
+                                th:text="'All Claims (' + ${totalOfficerClaims} + ')'">All Claims</option>
+                        <option value="SUBMITTED" th:selected="${selectedStatus == 'SUBMITTED'}">Submitted</option>
+                        <option value="UNDER_REVIEW" th:selected="${selectedStatus == 'UNDER_REVIEW'}">Under Review</option>
+                        <option value="CHANGES_REQUESTED" th:selected="${selectedStatus == 'CHANGES_REQUESTED'}">Changes Requested</option>
+                        <option value="APPROVED" th:selected="${selectedStatus == 'APPROVED'}">Approved</option>
+                        <option value="REJECTED" th:selected="${selectedStatus == 'REJECTED'}">Rejected</option>
+                    </select>
+                </div>
+                <div class="toolbar-field">
+                    <label for="filterDate">Submission Date</label>
+                    <input type="date" id="filterDate" name="submittedDate" th:value="${selectedDate}" onchange="this.form.submit()">
+                </div>
+                <a th:if="${selectedStatus != 'PENDING' || !#strings.isEmpty(selectedDate)}"
+                   th:href="@{/claims(role='OFFICER')}"
+                   class="btn btn-secondary btn-sm toolbar-reset">
+                    Reset
+                </a>
+            </div>
+            <div class="toolbar-meta">
+                <span class="tabular-nums" th:text="'Showing ' + ${#lists.size(claims)} + ' of ' + ${totalOfficerClaims} + ' claims'">Showing 2 of 5 claims</span>
+                <span class="meta-dot" aria-hidden="true">&middot;</span>
+                <span>Reviewer <strong class="user-id-chip" th:text="${currentUserId}">OFF-001</strong></span>
+            </div>
+        </form>
+
         <div class="table-wrap">
             <table>
                 <thead>
@@ -44,7 +78,13 @@
                 </thead>
                 <tbody>
                     <tr th:if="${#lists.isEmpty(claims)}">
-                        <td colspan="7" class="empty-cell">No claim requests yet.</td>
+                        <td colspan="7" class="empty-cell">
+                            <span th:if="${role == 'OFFICER'}">
+                                No claims match the current status or submission date filter.
+                                <a th:href="@{/claims(role='OFFICER')}" class="table-link" style="margin-left: 0.45rem;">Reset to Pending Queue</a>
+                            </span>
+                            <span th:if="${role == 'CUSTOMER'}">No claim requests yet.</span>
+                        </td>
                     </tr>
                     <tr th:each="claim : ${claims}">
                         <td class="cell-strong" th:text="${claim.claimId}">CLM-1001</td>
@@ -57,7 +97,7 @@
                             </div>
                         </td>
                         <td class="col-amount" th:text="'RM ' + ${#numbers.formatDecimal(claim.amount, 1, 'COMMA', 2, 'POINT')}">RM 450.00</td>
-                        <td class="cell-muted" th:text="${claim.submittedDate != null ? claim.submittedDate : '-'}">2026-12-01</td>
+                        <td class="cell-muted tabular-nums" th:text="${claim.submittedDate != null ? claim.submittedDate : '-'}">2026-12-01</td>
                         <td>
                             <span class="badge" th:classappend="'badge-' + ${claim.status}"
                                   th:text="${claim.status == 'DRAFT' ? 'Draft' :
@@ -67,6 +107,10 @@
                                            (claim.status == 'APPROVED' ? 'Approved' : 'Rejected'))))}">
                                 Submitted
                             </span>
+                            <div th:if="${!#strings.isEmpty(claim.reviewerNote)}" class="note-preview" th:title="${claim.reviewerNote}">
+                                <span class="note-prefix" th:text="${claim.status == 'REJECTED' ? 'Reason: ' : 'Note: '}">Note: </span>
+                                <span th:text="${claim.reviewerNote}">Reviewer note</span>
+                            </div>
                         </td>
                         <td>
                             <div th:if="${role == 'CUSTOMER'}">
@@ -79,6 +123,7 @@
                                         th:data-description="${claim.description}"
                                         th:data-attachments="${#strings.listJoin(claim.attachments, '|')}"
                                         th:data-status="${claim.status}"
+                                        th:data-note="${claim.reviewerNote}"
                                         onclick="openEditModal(this)">
                                     Edit
                                 </button>
@@ -100,6 +145,7 @@
                                         th:data-description="${claim.description}"
                                         th:data-attachments="${#strings.listJoin(claim.attachments, '|')}"
                                         th:data-status="${claim.status}"
+                                        th:data-note="${claim.reviewerNote}"
                                         onclick="openReviewModal(this)">
                                     Review
                                 </button>
@@ -112,10 +158,52 @@
             </table>
         </div>
     </div>
+
+    <section th:if="${role == 'OFFICER'}" class="audit-section" aria-labelledby="auditHeading">
+        <div class="section-header">
+            <h2 id="auditHeading">Status Transition Audit Log</h2>
+            <p class="page-subtitle">Every status change is logged with the acting user ID and timestamp.</p>
+        </div>
+        <div class="card">
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th scope="col">Timestamp</th>
+                            <th scope="col">Claim ID</th>
+                            <th scope="col">Status Transition</th>
+                            <th scope="col">User ID</th>
+                            <th scope="col">Reviewer Note / Reason</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:if="${#lists.isEmpty(auditEvents)}">
+                            <td colspan="5" class="empty-cell">No status transitions logged yet.</td>
+                        </tr>
+                        <tr th:each="ev : ${auditEvents}">
+                            <td class="cell-muted tabular-nums cell-nowrap" th:text="${ev.timestamp}">2026-12-03 10:15:22</td>
+                            <td class="cell-strong cell-nowrap" th:text="${ev.claimId}">CLM-1006</td>
+                            <td class="cell-nowrap">
+                                <span class="badge" th:classappend="'badge-' + ${ev.fromStatus}" th:text="${#strings.replace(ev.fromStatus, '_', ' ')}">SUBMITTED</span>
+                                <span class="transition-arrow" aria-hidden="true">&rarr;</span>
+                                <span class="badge" th:classappend="'badge-' + ${ev.toStatus}" th:text="${#strings.replace(ev.toStatus, '_', ' ')}">UNDER REVIEW</span>
+                            </td>
+                            <td class="cell-nowrap"><span class="user-id-chip" th:text="${ev.reviewerUserId}">OFF-001</span></td>
+                            <td class="audit-note-cell" th:text="${!#strings.isEmpty(ev.note) ? ev.note : '—'}">—</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
 </main>
 
 <dialog id="claimModal" aria-labelledby="claimModalTitle">
     <h2 id="claimModalTitle">New Claim Request</h2>
+    <div id="customerFeedbackBox" class="reviewer-feedback-box" hidden>
+        <strong>Reviewer requested changes:</strong>
+        <p id="customerFeedbackText"></p>
+    </div>
     <form th:action="@{/claims/save}" method="post" enctype="multipart/form-data">
         <input type="hidden" id="formClaimId" name="claimId">
         <div class="form-group">
@@ -153,10 +241,10 @@
     </form>
 </dialog>
 
-<dialog id="reviewModal" aria-labelledby="reviewModalTitle">
+<dialog id="reviewModal" class="dialog-wide" aria-labelledby="reviewModalTitle">
     <h2 id="reviewModalTitle">Review Claim Request</h2>
     <p class="page-subtitle" style="margin-bottom: 1rem;">
-        Move to Under Review to lock edits, request changes from the customer, or approve to queue payout.
+        Start review to lock customer edits, request changes with a note, reject with a reason, or approve for payout.
     </p>
     <div class="review-summary">
         <p><strong>Claim ID:</strong> <span id="revId"></span></p>
@@ -169,13 +257,24 @@
             <div id="revAttachments" class="file-list"></div>
         </div>
     </div>
-    <form th:action="@{/claims/review}" method="post" class="modal-actions">
+    <form id="reviewForm" th:action="@{/claims/review}" method="post">
         <input type="hidden" id="revInputId" name="claimId">
-        <button type="button" class="btn btn-secondary" onclick="document.getElementById('reviewModal').close()">Close</button>
-        <button type="submit" id="startReviewBtn" name="decision" value="UNDER_REVIEW" class="btn btn-secondary">Start Review</button>
-        <button type="submit" name="decision" value="CHANGES_REQUESTED" class="btn btn-secondary">Request Changes</button>
-        <button type="submit" name="decision" value="REJECTED" class="btn btn-reject">Reject</button>
-        <button type="submit" name="decision" value="APPROVED" class="btn btn-approve">Approve &amp; Queue Payout</button>
+        <input type="hidden" name="statusFilter" th:value="${selectedStatus}">
+        <input type="hidden" name="dateFilter" th:value="${selectedDate}">
+        <div class="form-group">
+            <label for="revNote">Reviewer Note / Rejection Reason</label>
+            <textarea id="revNote" name="reviewerNote" rows="3"
+                      placeholder="Required when rejecting a claim or requesting changes. Optional for approval."></textarea>
+            <span id="revNoteError" class="field-error" role="alert" hidden></span>
+            <span class="form-hint">Mandatory for Reject (rejection reason) and Request Changes (reviewer note). Logged with your user ID.</span>
+        </div>
+        <div class="modal-actions">
+            <button type="button" class="btn btn-secondary" onclick="document.getElementById('reviewModal').close()">Close</button>
+            <button type="submit" id="startReviewBtn" name="decision" value="UNDER_REVIEW" class="btn btn-secondary">Start Review</button>
+            <button type="submit" name="decision" value="CHANGES_REQUESTED" class="btn btn-secondary">Request Changes</button>
+            <button type="submit" name="decision" value="REJECTED" class="btn btn-reject">Reject</button>
+            <button type="submit" name="decision" value="APPROVED" class="btn btn-approve">Approve &amp; Queue Payout</button>
+        </div>
     </form>
 </dialog>
 
@@ -210,6 +309,7 @@
     document.getElementById('formAmount').value = '';
     document.getElementById('formDescription').value = '';
     document.getElementById('formAttachments').value = '';
+    document.getElementById('customerFeedbackBox').hidden = true;
     renderFileChips('existingAttachments', '', '');
     document.getElementById('claimModal').showModal();
   }
@@ -224,8 +324,24 @@
     document.getElementById('formAmount').value = parseFloat(btn.dataset.amount) > 0 ? btn.dataset.amount : '';
     document.getElementById('formDescription').value = btn.dataset.description || '';
     document.getElementById('formAttachments').value = '';
+    var feedbackBox = document.getElementById('customerFeedbackBox');
+    if (btn.dataset.status === 'CHANGES_REQUESTED' && btn.dataset.note) {
+      document.getElementById('customerFeedbackText').textContent = btn.dataset.note;
+      feedbackBox.hidden = false;
+    } else {
+      feedbackBox.hidden = true;
+    }
     renderFileChips('existingAttachments', btn.dataset.attachments, '');
     document.getElementById('claimModal').showModal();
+  }
+
+  function clearReviewError() {
+    var noteEl = document.getElementById('revNote');
+    var errEl = document.getElementById('revNoteError');
+    noteEl.classList.remove('input-error');
+    noteEl.removeAttribute('aria-invalid');
+    errEl.hidden = true;
+    errEl.textContent = '';
   }
 
   function openReviewModal(btn) {
@@ -235,9 +351,39 @@
     document.getElementById('revType').innerText = btn.dataset.type;
     document.getElementById('revAmount').innerText = btn.dataset.amount;
     document.getElementById('revDescription').innerText = btn.dataset.description || '-';
+    document.getElementById('revNote').value = btn.dataset.note || '';
+    clearReviewError();
     renderFileChips('revAttachments', btn.dataset.attachments, 'None');
     document.getElementById('startReviewBtn').style.display = btn.dataset.status === 'UNDER_REVIEW' ? 'none' : '';
     document.getElementById('reviewModal').showModal();
+  }
+
+  var reviewForm = document.getElementById('reviewForm');
+  var revNoteInput = document.getElementById('revNote');
+  if (revNoteInput) {
+    revNoteInput.addEventListener('input', clearReviewError);
+  }
+  if (reviewForm) {
+    reviewForm.addEventListener('submit', function (e) {
+      var decision = e.submitter ? e.submitter.value : '';
+      var note = revNoteInput.value.trim();
+      var errEl = document.getElementById('revNoteError');
+      if (decision === 'REJECTED' && !note) {
+        e.preventDefault();
+        revNoteInput.classList.add('input-error');
+        revNoteInput.setAttribute('aria-invalid', 'true');
+        errEl.textContent = 'Enter a rejection reason before rejecting this claim.';
+        errEl.hidden = false;
+        revNoteInput.focus();
+      } else if (decision === 'CHANGES_REQUESTED' && !note) {
+        e.preventDefault();
+        revNoteInput.classList.add('input-error');
+        revNoteInput.setAttribute('aria-invalid', 'true');
+        errEl.textContent = 'Enter a reviewer note explaining what the customer needs to update.';
+        errEl.hidden = false;
+        revNoteInput.focus();
+      }
+    });
   }
 
   document.querySelectorAll('dialog').forEach(function (dlg) {
