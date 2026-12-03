@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+
+<head th:replace="~{fragments/layout :: head('User & Role Management')}"></head>
+
+<body class="app-shell">
+
+    <div th:replace="~{fragments/layout :: navbar('users', ${role})}"></div>
+
+    <main id="main-content" class="container">
+        <div class="page-header">
+            <div>
+                <h1 th:text="${role == 'OFFICER'} ? 'User & Role Management' : 'My Policyholder Profile'">
+                    User & Role Management
+                </h1>
+                <p style="color: var(--text-muted); font-size: 0.9rem;">
+                    Central Identity Layer, Profile Directory & Role-Based Access Control (RBAC)
+                </p>
+            </div>
+        </div>
+
+        <!-- Flash Notification -->
+        <div th:if="${flashMessage}" class="card"
+             style="border-left: 4px solid var(--primary, #f59e0b); padding: 1rem 1.4rem; margin-bottom: 1.5rem;">
+            <strong th:text="${flashMessage}">Action completed.</strong>
+        </div>
+
+        <!-- =============================================================== -->
+        <!-- VIEW A: CUSTOMER SELF-SERVICE PROFILE                           -->
+        <!-- =============================================================== -->
+        <div th:if="${role == 'CUSTOMER'}" class="card" style="max-width: 720px; padding: 1.75rem 2rem;">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; margin-bottom: 1.5rem; padding-bottom: 1rem; border-bottom: 1px solid #e5e7eb;">
+                <div>
+                    <h2 style="margin: 0 0 0.25rem 0; font-size: 1.2rem;" th:text="${myProfile.fullName}">Ahmad Zulkifli</h2>
+                    <span style="color: var(--text-muted); font-size: 0.85rem;"
+                          th:text="'User ID: ' + ${myProfile.userId} + ' • Registered: ' + ${myProfile.createdAt}">
+                        User ID: USR-012
+                    </span>
+                </div>
+                <span class="badge" style="padding: 0.35rem 0.75rem;" th:text="${myProfile.roleName}">CUSTOMER</span>
+            </div>
+
+            <form th:action="@{/users/save}" method="post" style="display: grid; gap: 1.25rem;">
+                <input type="hidden" name="userId" th:value="${myProfile.userId}">
+                <input type="hidden" name="userRole" th:value="${myProfile.roleName}">
+                <input type="hidden" name="status" th:value="${myProfile.status}">
+                <input type="hidden" name="portalRole" value="CUSTOMER">
+
+                <div>
+                    <label style="display: block; font-weight: 600; margin-bottom: 0.45rem;">Full Name</label>
+                    <input type="text" name="fullName" th:value="${myProfile.fullName}" required
+                           style="width: 100%; box-sizing: border-box; padding: 0.65rem 0.85rem; border: 1px solid #d1d5db; border-radius: 6px;">
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem;">
+                    <div>
+                        <label style="display: block; font-weight: 600; margin-bottom: 0.45rem;">Email Address</label>
+                        <input type="email" name="email" th:value="${myProfile.email}" required
+                               style="width: 100%; box-sizing: border-box; padding: 0.65rem 0.85rem; border: 1px solid #d1d5db; border-radius: 6px;">
+                    </div>
+                    <div>
+                        <label style="display: block; font-weight: 600; margin-bottom: 0.45rem;">Phone Number</label>
+                        <input type="text" name="phone" th:value="${myProfile.phone}" required
+                               style="width: 100%; box-sizing: border-box; padding: 0.65rem 0.85rem; border: 1px solid #d1d5db; border-radius: 6px;">
+                    </div>
+                </div>
+
+                <div>
+                    <label style="display: block; font-weight: 600; margin-bottom: 0.45rem;">NRIC / Passport Number</label>
+                    <input type="text" name="icNumber" th:value="${myProfile.icNumber}" required
+                           style="width: 100%; box-sizing: border-box; padding: 0.65rem 0.85rem; border: 1px solid #d1d5db; border-radius: 6px;">
+                </div>
+
+                <div style="background: #f9fafb; padding: 0.9rem 1.1rem; border-radius: 6px; font-size: 0.88rem; line-height: 1.5; border: 1px solid #f3f4f6;">
+                    <strong>Assigned Role Permissions:</strong>
+                    <span th:text="${myProfile.permissions}">Submit Claims, View eWallet...</span>
+                </div>
+
+                <div style="padding-top: 0.25rem;">
+                    <button type="submit" class="btn btn-approve" style="padding: 0.65rem 1.25rem;">Update My Profile</button>
+                </div>
+            </form>
+        </div>
+
+        <!-- =============================================================== -->
+        <!-- VIEW B: OFFICER / ADMIN FULL CRUD & ROLE MANAGEMENT             -->
+        <!-- =============================================================== -->
+        <th:block th:if="${role == 'OFFICER'}">
+            <!-- Summary Strip -->
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1.25rem; margin-bottom: 1.5rem;">
+                <div class="card" style="padding: 1.25rem 1.5rem;">
+                    <div style="color: var(--text-muted); font-size: 0.8rem; margin-bottom: 0.35rem;">TOTAL ACCOUNTS</div>
+                    <div style="font-size: 1.5rem; font-weight: 700;" th:text="${totalUsers}">5</div>
+                </div>
+                <div class="card" style="padding: 1.25rem 1.5rem;">
+                    <div style="color: var(--text-muted); font-size: 0.8rem; margin-bottom: 0.35rem;">ACTIVE USERS</div>
+                    <div style="font-size: 1.5rem; font-weight: 700;" th:text="${activeUsers}">4</div>
+                </div>
+                <div class="card" style="padding: 1.25rem 1.5rem;">
+                    <div style="color: var(--text-muted); font-size: 0.8rem; margin-bottom: 0.35rem;">PRIVILEGED STAFF</div>
+                    <div style="font-size: 1.5rem; font-weight: 700;" th:text="${staffUsers}">2</div>
+                </div>
+            </div>
+
+            <!-- Create / Edit User Form Card -->
+            <div class="card" style="padding: 1.5rem 1.75rem; margin-bottom: 1.5rem;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.15rem;">
+                    <h2 style="margin: 0; font-size: 1.08rem;"
+                        th:text="${editingUser != null} ? 'Edit User Profile (' + ${editingUser.userId} + ')' : 'Register New User / Staff Account'">
+                        Register New User / Staff Account
+                    </h2>
+                    <a th:if="${editingUser != null}" th:href="@{/users(role='OFFICER')}" class="btn btn-secondary btn-sm">
+                        Cancel Edit
+                    </a>
+                </div>
+
+                <form th:action="@{/users/save}" method="post"
+                      style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; align-items: end;">
+                    <input type="hidden" name="userId" th:value="${editingUser != null ? editingUser.userId : ''}">
+                    <input type="hidden" name="portalRole" value="OFFICER">
+
+                    <div>
+                        <label style="display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 0.35rem;">Full Name</label>
+                        <input type="text" name="fullName" required placeholder="e.g. Siti Aminah"
+                               th:value="${editingUser != null ? editingUser.fullName : ''}"
+                               style="width: 100%; box-sizing: border-box; padding: 0.55rem 0.75rem; border: 1px solid #d1d5db; border-radius: 6px;">
+                    </div>
+
+                    <div>
+                        <label style="display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 0.35rem;">Email</label>
+                        <input type="email" name="email" required placeholder="name@email.com"
+                               th:value="${editingUser != null ? editingUser.email : ''}"
+                               style="width: 100%; box-sizing: border-box; padding: 0.55rem 0.75rem; border: 1px solid #d1d5db; border-radius: 6px;">
+                    </div>
+
+                    <div>
+                        <label style="display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 0.35rem;">Phone</label>
+                        <input type="text" name="phone" required placeholder="01X-XXXXXXX"
+                               th:value="${editingUser != null ? editingUser.phone : ''}"
+                               style="width: 100%; box-sizing: border-box; padding: 0.55rem 0.75rem; border: 1px solid #d1d5db; border-radius: 6px;">
+                    </div>
+
+                    <div>
+                        <label style="display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 0.35rem;">NRIC / ID</label>
+                        <input type="text" name="icNumber" required placeholder="030101-01-1234"
+                               th:value="${editingUser != null ? editingUser.icNumber : ''}"
+                               style="width: 100%; box-sizing: border-box; padding: 0.55rem 0.75rem; border: 1px solid #d1d5db; border-radius: 6px;">
+                    </div>
+
+                    <div>
+                        <label style="display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 0.35rem;">System Role</label>
+                        <select name="userRole" style="width: 100%; box-sizing: border-box; padding: 0.55rem 0.75rem; border: 1px solid #d1d5db; border-radius: 6px;">
+                            <option th:each="entry : ${roleCatalog}"
+                                    th:value="${entry.key}"
+                                    th:text="${entry.key}"
+                                    th:selected="${editingUser != null && editingUser.roleName == entry.key}">
+                                CUSTOMER
+                            </option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label style="display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 0.35rem;">Account Status</label>
+                        <select name="status" style="width: 100%; box-sizing: border-box; padding: 0.55rem 0.75rem; border: 1px solid #d1d5db; border-radius: 6px;">
+                            <option value="ACTIVE" th:selected="${editingUser == null || editingUser.status == 'ACTIVE'}">ACTIVE</option>
+                            <option value="SUSPENDED" th:selected="${editingUser != null && editingUser.status == 'SUSPENDED'}">SUSPENDED</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <button type="submit" class="btn btn-approve" style="width: 100%; padding: 0.58rem 0.9rem;"
+                                th:text="${editingUser != null} ? 'Save Changes' : '+ Create User'">
+                            + Create User
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Search & Role Filter Bar -->
+            <div class="card" style="padding: 1.25rem 1.75rem; margin-bottom: 1.5rem;">
+                <form th:action="@{/users}" method="get"
+                      style="display: flex; flex-wrap: wrap; gap: 1rem; align-items: end;">
+                    <input type="hidden" name="role" value="OFFICER">
+
+                    <div style="flex: 1; min-width: 220px;">
+                        <label style="display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 0.35rem;">Search User</label>
+                        <input type="text" name="keyword" th:value="${keyword}" placeholder="Search ID, name, or email..."
+                               style="width: 100%; box-sizing: border-box; padding: 0.55rem 0.75rem; border: 1px solid #d1d5db; border-radius: 6px;">
+                    </div>
+
+                    <div>
+                        <label style="display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 0.35rem;">Role</label>
+                        <select name="roleFilter" style="padding: 0.55rem 0.75rem; border: 1px solid #d1d5db; border-radius: 6px;">
+                            <option value="ALL" th:selected="${roleFilter == 'ALL'}">All Roles</option>
+                            <option value="CUSTOMER" th:selected="${roleFilter == 'CUSTOMER'}">CUSTOMER</option>
+                            <option value="OFFICER" th:selected="${roleFilter == 'OFFICER'}">OFFICER</option>
+                            <option value="ADMIN" th:selected="${roleFilter == 'ADMIN'}">ADMIN</option>
+                            <option value="AUDITOR" th:selected="${roleFilter == 'AUDITOR'}">AUDITOR</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label style="display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 0.35rem;">Status</label>
+                        <select name="statusFilter" style="padding: 0.55rem 0.75rem; border: 1px solid #d1d5db; border-radius: 6px;">
+                            <option value="ALL" th:selected="${statusFilter == 'ALL'}">All Statuses</option>
+                            <option value="ACTIVE" th:selected="${statusFilter == 'ACTIVE'}">ACTIVE</option>
+                            <option value="SUSPENDED" th:selected="${statusFilter == 'SUSPENDED'}">SUSPENDED</option>
+                        </select>
+                    </div>
+
+                    <button type="submit" class="btn btn-secondary" style="padding: 0.55rem 1rem;">Filter</button>
+                    <a th:href="@{/users(role='OFFICER')}" class="btn btn-secondary" style="padding: 0.55rem 1rem;">Reset</a>
+                </form>
+            </div>
+
+            <!-- User & Role Directory Table -->
+            <div class="card" style="padding: 1.25rem 1.5rem;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>User ID</th>
+                            <th>Full Name & Contact</th>
+                            <th>NRIC / ID</th>
+                            <th>Assigned Role (Quick Switch)</th>
+                            <th>Permissions Scope</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="u : ${users}">
+                            <td style="font-weight: 600;" th:text="${u.userId}">USR-012</td>
+                            <td>
+                                <div style="font-weight: 600;" th:text="${u.fullName}">Amalin Yuhanis</div>
+                                <div style="font-size: 0.8rem; color: var(--text-muted);"
+                                     th:text="${u.email} + ' • ' + ${u.phone}">email</div>
+                            </td>
+                            <td th:text="${u.icNumber}">030814-01-5522</td>
+                            <td>
+                                <form th:action="@{/users/assign-role}" method="post" style="display: flex; gap: 0.35rem;">
+                                    <input type="hidden" name="userId" th:value="${u.userId}">
+                                    <select name="newRole" onchange="this.form.submit()"
+                                            style="padding: 0.35rem 0.55rem; border-radius: 6px; border: 1px solid #d1d5db; font-size: 0.82rem;">
+                                        <option th:each="entry : ${roleCatalog}"
+                                                th:value="${entry.key}"
+                                                th:text="${entry.key}"
+                                                th:selected="${u.roleName == entry.key}">
+                                        </option>
+                                    </select>
+                                </form>
+                            </td>
+                            <td style="font-size: 0.8rem; max-width: 230px; color: var(--text-muted);"
+                                th:text="${u.permissions}">Permissions</td>
+                            <td>
+                                <span class="badge"
+                                      th:classappend="${u.status == 'ACTIVE'} ? 'badge-APPROVED' : 'badge-REJECTED'"
+                                      th:text="${u.status}">ACTIVE</span>
+                            </td>
+                            <td>
+                                <div style="display: flex; gap: 0.45rem; flex-wrap: wrap;">
+                                    <a th:href="@{/users(role='OFFICER', editId=${u.userId})}"
+                                       class="btn btn-secondary btn-sm">Edit</a>
+
+                                    <form th:action="@{/users/toggle-status}" method="post" style="display: inline;">
+                                        <input type="hidden" name="userId" th:value="${u.userId}">
+                                        <button type="submit" class="btn btn-secondary btn-sm"
+                                                th:text="${u.status == 'ACTIVE'} ? 'Suspend' : 'Activate'">
+                                            Suspend
+                                        </button>
+                                    </form>
+
+                                    <form th:action="@{/users/delete}" method="post" style="display: inline;"
+                                          onsubmit="return confirm('Delete this user account permanently?');">
+                                        <input type="hidden" name="userId" th:value="${u.userId}">
+                                        <button type="submit" class="btn btn-sm"
+                                                style="background: #fee2e2; color: #b91c1c; border: 1px solid #fecaca;">
+                                            Delete
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(users)}">
+                            <td colspan="7" style="text-align: center; padding: 1.5rem; color: var(--text-muted);">
+                                No user accounts matched your filter criteria.
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Role-Based Access Control (RBAC) Matrix Reference Card -->
+            <div class="card" style="padding: 1.5rem 1.75rem; margin-top: 1.5rem;">
+                <h2 style="margin: 0 0 1rem 0; font-size: 1.08rem;">Role-Based Access Control (RBAC) Matrix</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Role Name</th>
+                            <th>Authorized System Capabilities</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="entry : ${roleCatalog}">
+                            <td><span class="badge" th:text="${entry.key}">CUSTOMER</span></td>
+                            <td th:text="${entry.value}">Capabilities</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </th:block>
+    </main>
+</body>
+</html>

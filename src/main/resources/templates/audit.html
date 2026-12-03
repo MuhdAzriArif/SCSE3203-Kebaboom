@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+
+<head th:replace="~{fragments/layout :: head('System Audit & Activity Logs')}"></head>
+
+<body class="app-shell">
+
+    <div th:replace="~{fragments/layout :: navbar('audit', ${role})}"></div>
+
+    <main id="main-content" class="container">
+        <div class="page-header">
+            <div>
+                <h1>System Audit & Activity Logs</h1>
+                <p style="color: var(--text-muted); font-size: 0.9rem;">
+                    Immutable Governance Trail, Security Monitoring & Multi-Criteria Filter Engine
+                </p>
+            </div>
+        </div>
+
+        <!-- Audit KPI Strip -->
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1.25rem; margin-bottom: 1.5rem;">
+            <div class="card" style="padding: 1.25rem 1.5rem;">
+                <div style="color: var(--text-muted); font-size: 0.8rem; margin-bottom: 0.35rem;">TOTAL RECORDED EVENTS</div>
+                <div style="font-size: 1.5rem; font-weight: 700;" th:text="${totalLogs}">8</div>
+            </div>
+            <div class="card" style="padding: 1.25rem 1.5rem;">
+                <div style="color: var(--text-muted); font-size: 0.8rem; margin-bottom: 0.35rem;">FILTERED RESULTS</div>
+                <div style="font-size: 1.5rem; font-weight: 700;" th:text="${matchedLogs}">8</div>
+            </div>
+            <div class="card" style="padding: 1.25rem 1.5rem;">
+                <div style="color: var(--text-muted); font-size: 0.8rem; margin-bottom: 0.35rem;">IDENTITY & RBAC EVENTS</div>
+                <div style="font-size: 1.5rem; font-weight: 700;" th:text="${securityEvents}">4</div>
+            </div>
+        </div>
+
+        <!-- Multi-Criteria Filter Engine -->
+        <div class="card" style="padding: 1.5rem 1.75rem; margin-bottom: 1.5rem;">
+            <form th:action="@{/audit}" method="get"
+                  style="display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 1rem; align-items: end;">
+                <input type="hidden" name="role" th:value="${role}">
+
+                <div>
+                    <label style="display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 0.35rem;">Keyword / Target ID</label>
+                    <input type="text" name="keyword" th:value="${keyword}" placeholder="LOG-1008, USR-012, CLM..."
+                           style="width: 100%; box-sizing: border-box; padding: 0.55rem 0.75rem; border: 1px solid #d1d5db; border-radius: 6px;">
+                </div>
+
+                <div>
+                    <label style="display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 0.35rem;">Domain Module</label>
+                    <select name="module" style="width: 100%; box-sizing: border-box; padding: 0.55rem 0.75rem; border: 1px solid #d1d5db; border-radius: 6px;">
+                        <option value="ALL" th:selected="${selectedModule == 'ALL'}">All Modules</option>
+                        <option value="USER_MGMT" th:selected="${selectedModule == 'USER_MGMT'}">USER_MGMT</option>
+                        <option value="ROLE_RBAC" th:selected="${selectedModule == 'ROLE_RBAC'}">ROLE_RBAC</option>
+                        <option value="AUTH" th:selected="${selectedModule == 'AUTH'}">AUTH</option>
+                        <option value="CLAIMS" th:selected="${selectedModule == 'CLAIMS'}">CLAIMS</option>
+                        <option value="DISBURSEMENT" th:selected="${selectedModule == 'DISBURSEMENT'}">DISBURSEMENT</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label style="display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 0.35rem;">Action Type</label>
+                    <select name="actionType" style="width: 100%; box-sizing: border-box; padding: 0.55rem 0.75rem; border: 1px solid #d1d5db; border-radius: 6px;">
+                        <option value="ALL" th:selected="${selectedAction == 'ALL'}">All Actions</option>
+                        <option value="CREATE" th:selected="${selectedAction == 'CREATE'}">CREATE</option>
+                        <option value="UPDATE" th:selected="${selectedAction == 'UPDATE'}">UPDATE</option>
+                        <option value="DELETE" th:selected="${selectedAction == 'DELETE'}">DELETE</option>
+                        <option value="ROLE_CHANGE" th:selected="${selectedAction == 'ROLE_CHANGE'}">ROLE_CHANGE</option>
+                        <option value="STATUS_CHANGE" th:selected="${selectedAction == 'STATUS_CHANGE'}">STATUS_CHANGE</option>
+                        <option value="LOGIN" th:selected="${selectedAction == 'LOGIN'}">LOGIN</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label style="display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 0.35rem;">Actor Role</label>
+                    <select name="actorRole" style="width: 100%; box-sizing: border-box; padding: 0.55rem 0.75rem; border: 1px solid #d1d5db; border-radius: 6px;">
+                        <option value="ALL" th:selected="${selectedActorRole == 'ALL'}">All Actor Roles</option>
+                        <option value="CUSTOMER" th:selected="${selectedActorRole == 'CUSTOMER'}">CUSTOMER</option>
+                        <option value="OFFICER" th:selected="${selectedActorRole == 'OFFICER'}">OFFICER</option>
+                        <option value="ADMIN" th:selected="${selectedActorRole == 'ADMIN'}">ADMIN</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label style="display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 0.35rem;">Activity Date</label>
+                    <input type="date" name="date" th:value="${selectedDate}"
+                           style="width: 100%; box-sizing: border-box; padding: 0.52rem 0.75rem; border: 1px solid #d1d5db; border-radius: 6px;">
+                </div>
+
+                <div style="display: flex; gap: 0.5rem;">
+                    <button type="submit" class="btn btn-approve" style="flex: 1; padding: 0.55rem 0.9rem;">Apply Filter</button>
+                    <a th:href="@{/audit(role=${role})}" class="btn btn-secondary" style="padding: 0.55rem 0.9rem;">Reset</a>
+                </div>
+            </form>
+        </div>
+
+        <!-- Immutable Audit Log Table -->
+        <div class="card" style="padding: 1.25rem 1.5rem;">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Log ID</th>
+                        <th>Timestamp</th>
+                        <th>Actor</th>
+                        <th>Module</th>
+                        <th>Action</th>
+                        <th>Target Entity</th>
+                        <th>Activity Details</th>
+                        <th>Source IP</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="log : ${logs}">
+                        <td style="font-weight: 600;" th:text="${log.logId}">LOG-1008</td>
+                        <td style="font-size: 0.85rem; white-space: nowrap;" th:text="${log.timestamp}">2026-12-03 10:15:22</td>
+                        <td>
+                            <div style="font-weight: 600;" th:text="${log.actorId}">OFF-001</div>
+                            <div style="font-size: 0.78rem; color: var(--text-muted);" th:text="${log.actorRole}">OFFICER</div>
+                        </td>
+                        <td><span class="badge" th:text="${log.module}">USER_MGMT</span></td>
+                        <td>
+                            <span class="badge"
+                                  th:classappend="${log.actionType == 'DELETE'} ? 'badge-REJECTED' : (${log.actionType == 'CREATE'} ? 'badge-APPROVED' : 'badge-READY')"
+                                  th:text="${log.actionType}">CREATE</span>
+                        </td>
+                        <td style="font-weight: 600;" th:text="${log.targetEntity}">USR-012</td>
+                        <td style="font-size: 0.88rem;" th:text="${log.description}">Activity description</td>
+                        <td style="font-size: 0.82rem; color: var(--text-muted);" th:text="${log.ipAddress}">127.0.0.1</td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(logs)}">
+                        <td colspan="8" style="text-align: center; padding: 1.5rem; color: var(--text-muted);">
+                            No audit log records matched the selected filter criteria.
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </main>
+</body>
+</html>
