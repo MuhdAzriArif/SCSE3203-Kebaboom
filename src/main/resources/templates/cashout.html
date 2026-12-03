@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+
+<head th:replace="~{fragments/layout :: head('Bank Cashout & Direct Transfer')}"></head>
+
+<body class="app-shell">
+
+<div th:replace="~{fragments/layout :: navbar('cashout', ${role})}"></div>
+
+<main id="main-content" class="container">
+    <div class="page-header">
+        <div>
+            <h1 th:text="${role == 'CUSTOMER'} ? 'Bank Cashout & Direct Transfer' : 'Bank Gateway Cashout Audit Log'">
+                Bank Cashout & Direct Transfer
+            </h1>
+            <p style="color: var(--text-muted); font-size: 0.9rem;">
+                Module 6 — Real-Time Balance Validation, Security Authorization & Withdrawal Tracking
+            </p>
+        </div>
+        <div th:if="${role == 'CUSTOMER'}">
+            <a th:href="@{/wallet(role='CUSTOMER')}" class="btn btn-secondary">&larr; Back to eWallet</a>
+        </div>
+    </div>
+
+    <div th:if="${flashMessage}" class="card"
+         th:style="${flashType == 'error'} ? 'border-left: 4px solid #dc2626; margin-bottom: 1rem;' : 'border-left: 4px solid #16a34a; margin-bottom: 1rem;'">
+        <p th:text="${flashMessage}" style="margin: 0; font-weight: 500;"></p>
+    </div>
+
+    <!-- CUSTOMER CASHOUT SUBMISSION FORM -->
+    <div th:if="${role == 'CUSTOMER'}" class="card" style="margin-bottom: 1.5rem;">
+        <div style="display: flex; justify-content: space-between; flex-wrap: wrap; gap: 1rem; margin-bottom: 1rem; padding-bottom: 1rem; border-bottom: 1px solid #e5e7eb;">
+            <div>
+                <span style="font-size: 0.85rem; color: var(--text-muted);">Available to Withdraw</span>
+                <div style="font-size: 1.5rem; font-weight: 700;">RM <span th:text="${#numbers.formatDecimal(wallet.balance, 1, 2)}">850.00</span></div>
+            </div>
+            <div>
+                <span style="font-size: 0.85rem; color: var(--text-muted);">Remaining Daily Limit Today</span>
+                <div style="font-size: 1.5rem; font-weight: 700;">RM <span th:text="${#numbers.formatDecimal(remainingDailyLimit, 1, 2)}">2850.00</span></div>
+            </div>
+        </div>
+
+        <form th:action="@{/cashout/submit}" method="post"
+              style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; align-items: end;">
+            <div>
+                <label for="bankId" style="display: block; font-size: 0.85rem; margin-bottom: 0.35rem;">Destination Verified Bank</label>
+                <select id="bankId" name="bankId" required style="width: 100%; padding: 0.55rem;">
+                    <option value="">-- Choose Linked Bank --</option>
+                    <option th:each="b : ${linkedBanks}" th:value="${b.bankId}"
+                            th:text="${b.bankName + ' (' + b.accountNumber + ')'}">Maybank</option>
+                </select>
+            </div>
+
+            <div>
+                <label for="amount" style="display: block; font-size: 0.85rem; margin-bottom: 0.35rem;">Withdrawal Amount (RM)</label>
+                <input id="amount" type="number" name="amount" step="0.01" min="1.00" placeholder="e.g. 100.00" required style="width: 100%; padding: 0.55rem;">
+            </div>
+
+            <div>
+                <label for="securityPin" style="display: block; font-size: 0.85rem; margin-bottom: 0.35rem;">6-Digit Security PIN</label>
+                <input id="securityPin" type="password" name="securityPin" maxlength="6" pattern="\d{6}" placeholder="e.g. 123456" required style="width: 100%; padding: 0.55rem;">
+            </div>
+
+            <div>
+                <button type="submit" class="btn btn-approve" style="width: 100%; padding: 0.6rem;">Authorize & Transfer</button>
+            </div>
+        </form>
+        <p style="color: var(--text-muted); font-size: 0.8rem; margin-top: 0.75rem; margin-bottom: 0;">
+            Need to add another bank account? <a th:href="@{/wallet(role='CUSTOMER')}">Manage linked banks in your eWallet</a>.
+        </p>
+    </div>
+
+    <!-- WITHDRAWAL STATUS TRACKER & AUDIT RECORDS -->
+    <div class="card">
+        <h3 style="margin-top: 0;">Withdrawal Status & Gateway Audit Trail</h3>
+        <table>
+            <thead>
+            <tr>
+                <th>Cashout ID</th>
+                <th th:if="${role == 'OFFICER'}">Customer ID</th>
+                <th>Destination Bank</th>
+                <th>Account No.</th>
+                <th>Amount (RM)</th>
+                <th>Gateway Ref</th>
+                <th>Status</th>
+                <th>Completed At</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="c : ${cashouts}">
+                <td th:text="${c.cashoutId}">CSH-8001</td>
+                <td th:if="${role == 'OFFICER'}" th:text="${c.userId}">USR-012</td>
+                <td th:text="${c.bankName}">Maybank</td>
+                <td th:text="${c.accountNumber}">114029384821</td>
+                <td th:text="${#numbers.formatDecimal(c.amount, 1, 2)}">150.00</td>
+                <td th:text="${c.gatewayRef}">FPX-99281A</td>
+                <td><span class="badge badge-CREDITED" th:text="${c.status}">COMPLETED</span></td>
+                <td th:text="${c.processedAt}">2026-12-03 09:30:00</td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(cashouts)}">
+                <td colspan="8" style="text-align: center; color: var(--text-muted);">No bank cashout requests recorded yet.</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+</body>
+</html>
