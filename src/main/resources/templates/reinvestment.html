@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Reinvestment Catalog')}"></head>
+<body class="app-shell">
+<div th:replace="~{fragments/layout :: navbar('reinvest', ${role})}"></div>
+
+<main id="main-content" class="container">
+    <div class="page-header">
+        <div>
+            <h1>Reinvestment Catalog</h1>
+            <p style="color: var(--text-muted); font-size: 0.9rem;">Active policies. Balance comes from your eWallet.</p>
+        </div>
+    </div>
+
+    <div th:if="${flashMessage}" class="card"
+         th:style="${flashType == 'error'} ? 'border-left: 4px solid #dc2626; margin-bottom: 1rem;' : 'border-left: 4px solid #16a34a; margin-bottom: 1rem;'">
+        <p th:text="${flashMessage}" style="margin: 0; font-weight: 500;"></p>
+    </div>
+
+    <div class="card" style="padding: 1rem; margin-bottom: 1rem;">
+        <p style="margin: 0;">Available balance: <strong>RM <span th:text="${#numbers.formatDecimal(wallet.balance, 1, 2)}">0.00</span></strong>
+            (<span th:text="${currentUserId}">USR-012</span>)</p>
+        <form method="get" th:action="@{/reinvest}" style="margin-top: 0.75rem;">
+            <input type="hidden" name="role" value="CUSTOMER">
+            <label for="category">Category</label>
+            <select id="category" name="category" onchange="this.form.submit()">
+                <option value="ALL">All categories</option>
+                <option th:each="c : ${categories}" th:value="${c}" th:text="${c}" th:selected="${c == selectedCategory}"></option>
+            </select>
+        </form>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem;">
+        <a class="card" th:each="p : ${policies}" style="padding: 1rem; text-decoration: none; color: inherit;"
+           th:href="@{/reinvest(role='CUSTOMER', category=${selectedCategory}, policyId=${p.policyId})}">
+            <h3 style="margin-top: 0;" th:text="${p.name}">Health Basic</h3>
+            <p th:text="${p.category}">Health</p>
+            <p>RM <span th:text="${#numbers.formatDecimal(p.amount, 1, 2)}">200.00</span></p>
+        </a>
+    </div>
+
+    <div class="card" th:if="${selectedPolicy}" style="padding: 1rem; margin-top: 1.5rem;">
+        <h2 style="margin-top: 0;" th:text="${selectedPolicy.name}">Health Basic</h2>
+        <p>Category: <span th:text="${selectedPolicy.category}"></span></p>
+        <p>Coverage: <span th:text="${selectedPolicy.coverage}"></span></p>
+        <p>Term: <span th:text="${selectedPolicy.term}"></span></p>
+        <p>Amount: RM <span th:text="${#numbers.formatDecimal(selectedPolicy.amount, 1, 2)}"></span></p>
+        <p th:text="${selectedPolicy.description}"></p>
+        <p th:if="${!canPurchase}" style="color: #dc2626;">
+            Shortfall RM <span th:text="${#numbers.formatDecimal(shortfall, 1, 2)}"></span>. Checkout is blocked.
+        </p>
+        <form th:if="${canPurchase}" th:action="@{/reinvest/checkout}" method="post">
+            <input type="hidden" name="policyId" th:value="${selectedPolicy.policyId}">
+            <input type="hidden" name="reinvestmentTxId" th:value="${checkoutTxId}">
+            <button type="submit" class="btn btn-approve">Purchase / Reinvest</button>
+        </form>
+        <button th:if="${!canPurchase}" type="button" class="btn btn-secondary" disabled>Purchase / Reinvest</button>
+    </div>
+
+    <div class="card" style="margin-top: 1.5rem;">
+        <h3 style="margin-top: 0;">My active policies</h3>
+        <table>
+            <thead><tr><th>Enrollment</th><th>Policy</th><th>Transaction ID</th><th>Status</th><th>Enrolled at</th></tr></thead>
+            <tbody>
+            <tr th:each="e : ${myPolicies}">
+                <td th:text="${e.enrollmentId}"></td>
+                <td th:text="${e.policyName}"></td>
+                <td th:text="${e.reinvestmentTxId}"></td>
+                <td th:text="${e.status}"></td>
+                <td th:text="${e.enrolledAt}"></td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(myPolicies)}"><td colspan="5">No active policy yet.</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="card" style="margin-top: 1.5rem;">
+        <h3 style="margin-top: 0;">Reinvestment transactions</h3>
+        <table>
+            <thead><tr><th>Transaction ID</th><th>User</th><th>Policy</th><th>Amount</th><th>Time</th><th>Status</th></tr></thead>
+            <tbody>
+            <tr th:each="t : ${myTransactions}">
+                <td th:text="${t.reinvestmentTxId}"></td>
+                <td th:text="${t.userId}"></td>
+                <td th:text="${t.policyId}"></td>
+                <td th:text="${#numbers.formatDecimal(t.amount, 1, 2)}"></td>
+                <td th:text="${t.timestamp}"></td>
+                <td th:text="${t.status}"></td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(myTransactions)}"><td colspan="6">No reinvestment transactions yet.</td></tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+</body>
+</html>
