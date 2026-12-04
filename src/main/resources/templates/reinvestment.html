@@ -7,8 +7,10 @@
 <main id="main-content" class="container">
     <div class="page-header">
         <div>
-            <h1>Reinvestment Catalog</h1>
-            <p style="color: var(--text-muted); font-size: 0.9rem;">Active policies. Balance comes from your eWallet.</p>
+            <h1 th:text="${role == 'OFFICER'} ? 'Policy Catalog' : 'Reinvestment Catalog'">Reinvestment Catalog</h1>
+            <p style="color: var(--text-muted); font-size: 0.9rem;" th:text="${role == 'OFFICER'} ? 'All policies, categories, and statuses.' : 'Active policies. Balance comes from your eWallet.'">
+                Active policies. Balance comes from your eWallet.
+            </p>
         </div>
     </div>
 
@@ -17,80 +19,194 @@
         <p th:text="${flashMessage}" style="margin: 0; font-weight: 500;"></p>
     </div>
 
-    <div class="card" style="padding: 1rem; margin-bottom: 1rem;">
-        <p style="margin: 0;">Available balance: <strong>RM <span th:text="${#numbers.formatDecimal(wallet.balance, 1, 2)}">0.00</span></strong>
-            (<span th:text="${currentUserId}">USR-012</span>)</p>
-        <form method="get" th:action="@{/reinvest}" style="margin-top: 0.75rem;">
-            <input type="hidden" name="role" value="CUSTOMER">
-            <label for="category">Category</label>
-            <select id="category" name="category" onchange="this.form.submit()">
-                <option value="ALL">All categories</option>
-                <option th:each="c : ${categories}" th:value="${c}" th:text="${c}" th:selected="${c == selectedCategory}"></option>
-            </select>
-        </form>
-    </div>
+    <!--CUSTOMER-->
+    <th:block th:if="${role == 'CUSTOMER'}">
+        <div class="card" style="padding: 1rem; margin-bottom: 1rem;">
+            <p style="margin: 0;">Available balance: <strong>RM <span th:text="${#numbers.formatDecimal(wallet.balance, 1, 2)}">0.00</span></strong>
+                (<span th:text="${currentUserId}">USR-012</span>)</p>
+            <form method="get" th:action="@{/reinvest}" style="margin-top: 0.75rem;">
+                <input type="hidden" name="role" value="CUSTOMER">
+                <label for="category">Category</label>
+                <select id="category" name="category" onchange="this.form.submit()">
+                    <option value="ALL">All categories</option>
+                    <option th:each="c : ${categories}" th:value="${c}" th:text="${c}" th:selected="${c == selectedCategory}"></option>
+                </select>
+            </form>
+        </div>
 
-    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem;">
-        <a class="card" th:each="p : ${policies}" style="padding: 1rem; text-decoration: none; color: inherit;"
-           th:href="@{/reinvest(role='CUSTOMER', category=${selectedCategory}, policyId=${p.policyId})}">
-            <h3 style="margin-top: 0;" th:text="${p.name}">Health Basic</h3>
-            <p th:text="${p.category}">Health</p>
-            <p>RM <span th:text="${#numbers.formatDecimal(p.amount, 1, 2)}">200.00</span></p>
-        </a>
-    </div>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem;">
+            <a class="card" th:each="p : ${policies}" style="padding: 1rem; text-decoration: none; color: inherit;"
+                th:href="@{/reinvest(role='CUSTOMER', category=${selectedCategory}, policyId=${p.policyId})}">
+                <h3 style="margin-top: 0;" th:text="${p.name}">Health Basic</h3>
+                <p th:text="${p.category}">Health</p>
+                <p>RM <span th:text="${#numbers.formatDecimal(p.amount, 1, 2)}">200.00</span></p>
+            </a>
+        </div>
 
-    <div class="card" th:if="${selectedPolicy}" style="padding: 1rem; margin-top: 1.5rem;">
-        <h2 style="margin-top: 0;" th:text="${selectedPolicy.name}">Health Basic</h2>
-        <p>Category: <span th:text="${selectedPolicy.category}"></span></p>
-        <p>Coverage: <span th:text="${selectedPolicy.coverage}"></span></p>
-        <p>Term: <span th:text="${selectedPolicy.term}"></span></p>
-        <p>Amount: RM <span th:text="${#numbers.formatDecimal(selectedPolicy.amount, 1, 2)}"></span></p>
-        <p th:text="${selectedPolicy.description}"></p>
-        <p th:if="${!canPurchase}" style="color: #dc2626;">
-            Shortfall RM <span th:text="${#numbers.formatDecimal(shortfall, 1, 2)}"></span>. Checkout is blocked.
-        </p>
-        <form th:if="${canPurchase}" th:action="@{/reinvest/checkout}" method="post">
-            <input type="hidden" name="policyId" th:value="${selectedPolicy.policyId}">
-            <input type="hidden" name="reinvestmentTxId" th:value="${checkoutTxId}">
-            <button type="submit" class="btn btn-approve">Purchase / Reinvest</button>
-        </form>
-        <button th:if="${!canPurchase}" type="button" class="btn btn-secondary" disabled>Purchase / Reinvest</button>
-    </div>
+        <div class="card" th:if="${selectedPolicy}" style="padding: 1rem; margin-top: 1.5rem;">
+            <h2 style="margin-top: 0;" th:text="${selectedPolicy.name}">Health Basic</h2>
+            <p>Category: <span th:text="${selectedPolicy.category}"></span></p>
+            <p>Coverage: <span th:text="${selectedPolicy.coverage}"></span></p>
+            <p>Term: <span th:text="${selectedPolicy.term}"></span></p>
+            <p>Amount: RM <span th:text="${#numbers.formatDecimal(selectedPolicy.amount, 1, 2)}"></span></p>
+            <p th:text="${selectedPolicy.description}"></p>
+            <p th:if="${!canPurchase}" style="color: #dc2626;">
+                Shortfall RM <span th:text="${#numbers.formatDecimal(shortfall, 1, 2)}"></span>. Checkout is blocked.
+            </p>
+            <form th:if="${canPurchase}" th:action="@{/reinvest/checkout}" method="post">
+                <input type="hidden" name="policyId" th:value="${selectedPolicy.policyId}">
+                <input type="hidden" name="reinvestmentTxId" th:value="${checkoutTxId}">
+                <button type="submit" class="btn btn-approve">Purchase / Reinvest</button>
+            </form>
+            <button th:if="${!canPurchase}" type="button" class="btn btn-secondary" disabled>Purchase / Reinvest</button>
+        </div>
 
-    <div class="card" style="margin-top: 1.5rem;">
-        <h3 style="margin-top: 0;">My active policies</h3>
-        <table>
-            <thead><tr><th>Enrollment</th><th>Policy</th><th>Transaction ID</th><th>Status</th><th>Enrolled at</th></tr></thead>
-            <tbody>
-            <tr th:each="e : ${myPolicies}">
-                <td th:text="${e.enrollmentId}"></td>
-                <td th:text="${e.policyName}"></td>
-                <td th:text="${e.reinvestmentTxId}"></td>
-                <td th:text="${e.status}"></td>
-                <td th:text="${e.enrolledAt}"></td>
-            </tr>
-            <tr th:if="${#lists.isEmpty(myPolicies)}"><td colspan="5">No active policy yet.</td></tr>
-            </tbody>
-        </table>
-    </div>
+        <div class="card" style="margin-top: 1.5rem;">
+            <h3 style="margin-top: 0;">My active policies</h3>
+            <table>
+                <thead><tr><th>Enrollment</th><th>Policy</th><th>Transaction ID</th><th>Status</th><th>Enrolled at</th></tr></thead>
+                <tbody>
+                <tr th:each="e : ${myPolicies}">
+                    <td th:text="${e.enrollmentId}"></td>
+                    <td th:text="${e.policyName}"></td>
+                    <td th:text="${e.reinvestmentTxId}"></td>
+                    <td th:text="${e.status}"></td>
+                    <td th:text="${e.enrolledAt}"></td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(myPolicies)}"><td colspan="5">No active policy yet.</td></tr>
+                </tbody>
+            </table>
+        </div>
 
-    <div class="card" style="margin-top: 1.5rem;">
-        <h3 style="margin-top: 0;">Reinvestment transactions</h3>
-        <table>
-            <thead><tr><th>Transaction ID</th><th>User</th><th>Policy</th><th>Amount</th><th>Time</th><th>Status</th></tr></thead>
-            <tbody>
-            <tr th:each="t : ${myTransactions}">
-                <td th:text="${t.reinvestmentTxId}"></td>
-                <td th:text="${t.userId}"></td>
-                <td th:text="${t.policyId}"></td>
-                <td th:text="${#numbers.formatDecimal(t.amount, 1, 2)}"></td>
-                <td th:text="${t.timestamp}"></td>
-                <td th:text="${t.status}"></td>
-            </tr>
-            <tr th:if="${#lists.isEmpty(myTransactions)}"><td colspan="6">No reinvestment transactions yet.</td></tr>
-            </tbody>
-        </table>
-    </div>
+        <div class="card" style="margin-top: 1.5rem;">
+            <h3 style="margin-top: 0;">Reinvestment transactions</h3>
+            <table>
+                <thead><tr><th>Transaction ID</th><th>User</th><th>Policy</th><th>Amount</th><th>Time</th><th>Status</th></tr></thead>
+                <tbody>
+                <tr th:each="t : ${myTransactions}">
+                    <td th:text="${t.reinvestmentTxId}"></td>
+                    <td th:text="${t.userId}"></td>
+                    <td th:text="${t.policyId}"></td>
+                    <td th:text="${#numbers.formatDecimal(t.amount, 1, 2)}"></td>
+                    <td th:text="${t.timestamp}"></td>
+                    <td th:text="${t.status}"></td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(myTransactions)}"><td colspan="6">No reinvestment transactions yet.</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </th:block>
+
+    <!--OFFICER-->
+    <th:block th:if="${role == 'OFFICER'}">
+        <div class="card" style="padding: 1rem; margin-bottom: 1rem;">
+            <form method="get" th:action="@{/reinvest}" style="display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: end;">
+                <input type="hidden" name="role" value="OFFICER">
+                <div>
+                    <label for="q">Search</label>
+                    <input id="q" type="text" name="q" th:value="${query}" placeholder="Name or policy ID" style="padding: 0.45rem;">
+                </div>
+                <div>
+                    <label for="category">Category</label>
+                    <select id="category" name="category" style="padding: 0.45rem;">
+                        <option value="ALL">All categories</option>
+                        <option th:each="c : ${categories}" th:value="${c}" th:text="${c}" th:selected="${c == selectedCategory}"></option>
+                    </select>
+                </div>
+                <div>
+                    <label for="status">Status</label>
+                    <select id="status" name="status" style="padding: 0.45rem;">
+                        <option value="ALL" th:selected="${selectedStatus == 'ALL'}">All statuses</option>
+                        <option value="Active" th:selected="${selectedStatus == 'Active'}">Active</option>
+                        <option value="Draft" th:selected="${selectedStatus == 'Draft'}">Draft</option>
+                        <option value="Disabled" th:selected="${selectedStatus == 'Disabled'}">Disabled</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-secondary btn-sm">Apply</button>
+            </form>
+        </div>
+
+        <div class="card" style="padding: 1rem; margin-bottom: 1rem;">
+            <h3 style="margin-top: 0;">Categories</h3>
+            <form th:action="@{/reinvest/categories}" method="post" style="display: flex; gap: 0.5rem; margin-bottom: 0.75rem;">
+                <input type="text" name="categoryName" placeholder="New category" required style="padding: 0.45rem;">
+                <button type="submit" class="btn btn-approve btn-sm">Create category</button>
+            </form>
+            <form th:each="c : ${categories}" th:action="@{/reinvest/categories/rename}" method="post" style="display: flex; gap: 0.5rem; margin-bottom: 0.5rem;">
+                <input type="hidden" name="oldName" th:value="${c}">
+                <input type="text" name="newName" th:value="${c}" required style="padding: 0.45rem;">
+                <button type="submit" class="btn btn-secondary btn-sm">Rename</button>
+            </form>
+        </div>
+
+        <div class="card" style="padding: 1rem; margin-bottom: 1rem;">
+            <h3 style="margin-top: 0;">Create policy</h3>
+            <form th:action="@{/reinvest/policies}" method="post" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0.75rem;">
+                <input type="text" name="name" placeholder="Title" required style="padding: 0.45rem;">
+                <select name="category" required style="padding: 0.45rem;">
+                    <option th:each="c : ${categories}" th:value="${c}" th:text="${c}"></option>
+                </select>
+                <input type="number" name="amount" step="0.01" min="0.01" placeholder="Amount (RM)" required style="padding: 0.45rem;">
+                <input type="text" name="coverage" placeholder="Coverage limit" required style="padding: 0.45rem;">
+                <input type="text" name="term" placeholder="Term" required style="padding: 0.45rem;">
+                <input type="text" name="description" placeholder="Description" style="padding: 0.45rem;">
+                <select name="status" style="padding: 0.45rem;">
+                    <option value="Draft">Draft</option>
+                    <option value="Active">Active</option>
+                    <option value="Disabled">Disabled</option>
+                </select>
+                <button type="submit" class="btn btn-approve">Create policy</button>
+            </form>
+        </div>
+
+        <div class="card">
+            <h3 style="margin-top: 0;">All policies</h3>
+            <table>
+                <thead>
+                    <tr><th>Policy</th><th>Title</th><th>Category</th><th>Amount</th><th>Term</th><th>Status</th><th></th></tr>
+                </thead>
+               <tbody>
+                <tr th:each="p : ${policies}">
+                    <td th:text="${p.policyId}"></td>
+                    <td th:text="${p.name}"></td>
+                    <td th:text="${p.category}"></td>
+                    <td th:text="${#numbers.formatDecimal(p.amount, 1, 2)}"></td>
+                    <td th:text="${p.term}"></td>
+                    <td>
+                        <span th:classappend="'badge badge-' + ${p.status == 'Disabled' ? 'REJECTED' : (p.status == 'Draft' ? 'DRAFT' : 'APPROVED')}" th:text="${p.status}"></span>
+                    </td>
+                    <td><a th:href="@{/reinvest(role='OFFICER', category=${selectedCategory}, status=${selectedStatus}, q=${query}, policyId=${p.policyId})}">Select</a></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="card" th:if="${selectedPolicy}" style="padding: 1rem; margin-top: 1.5rem;">
+            <h2 style="margin-top: 0;" th:text="${selectedPolicy.policyId + ' — ' + selectedPolicy.name}"></h2>
+            <p>Status: <strong th:text="${selectedPolicy.status}"></strong></p>
+            <form th:action="@{/reinvest/policies/update}" method="post" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0.75rem;">
+                <input type="hidden" name="policyId" th:value="${selectedPolicy.policyId}">
+                <input type="text" name="name" th:value="${selectedPolicy.name}" required style="padding: 0.45rem;">
+                <select name="category" style="padding: 0.45rem;">
+                    <option th:each="c : ${categories}" th:value="${c}" th:text="${c}" th:selected="${c == selectedPolicy.category}"></option>
+                </select>
+                <input type="number" name="amount" step="0.01" min="0.01" th:value="${selectedPolicy.amount}" required style="padding: 0.45rem;">
+                <input type="text" name="coverage" th:value="${selectedPolicy.coverage}" required style="padding: 0.45rem;">
+                <input type="text" name="term" th:value="${selectedPolicy.term}" required style="padding: 0.45rem;">
+                <input type="text" name="description" th:value="${selectedPolicy.description}" style="padding: 0.45rem;">
+                <select name="status" style="padding: 0.45rem;">
+                    <option value="Active" th:selected="${selectedPolicy.status == 'Active'}">Active</option>
+                    <option value="Draft" th:selected="${selectedPolicy.status == 'Draft'}">Draft</option>
+                    <option value="Disabled" th:selected="${selectedPolicy.status == 'Disabled'}">Disabled</option>
+                </select>
+                <button type="submit" class="btn btn-approve">Save changes</button>
+            </form>
+            <form th:if="${selectedPolicy.status == 'Active'}" th:action="@{/reinvest/policies/disable}" method="post" style="margin-top: 0.75rem;">
+                <input type="hidden" name="policyId" th:value="${selectedPolicy.policyId}">
+                <button type="submit" class="btn btn-secondary">Disable policy</button>
+            </form>
+        </div>
+    </th:block>
 </main>
 </body>
 </html>
